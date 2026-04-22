@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワイズグループ デザイン選択ツール</title>
+<style>
+  /* ===== BASE ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    color: #fff;
+    padding: 20px;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    text-align: center;
+    padding: 40px 20px 30px;
+  }
+  .header h1 {
+    font-size: clamp(1.5rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .header p {
+    color: rgba(255,255,255,0.65);
+    font-size: 0.95rem;
+  }
+
+  /* ===== PROGRESS ===== */
+  .progress-wrap {
+    max-width: 700px;
+    margin: 0 auto 36px;
+    padding: 0 10px;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 8px;
+  }
+  .progress-bar-bg {
+    height: 6px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  /* ===== CARD WRAPPER ===== */
+  .questions-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .question-card {
+    display: none;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 36px 32px 40px;
+    backdrop-filter: blur(16px);
+    animation: fadeIn 0.3s ease;
+  }
+  .question-card.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: #a78bfa;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .q-title {
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .q-sub {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 28px;
+  }
+
+  /* ===== A/B CHOICE ===== */
+  .ab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 560px) { .ab-grid { grid-template-columns: 1fr; } }
+
+  .ab-option {
+    cursor: pointer;
+    border-radius: 18px;
+    border: 2px solid rgba(255,255,255,0.12);
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    background: rgba(255,255,255,0.03);
+    position: relative;
+  }
+  .ab-option:hover {
+    border-color: rgba(167,139,250,0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .ab-option.selected {
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.25), 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .ab-option.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 10px; right: 12px;
+    font-size: 1.1rem;
+    color: #a78bfa;
+    font-weight: 700;
+  }
+
+  .preview-box {
+    padding: 22px;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .option-label {
+    padding: 14px 18px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-badge {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(167,139,250,0.15);
+    color: #a78bfa;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .option-text { font-size: 0.9rem; font-weight: 600; }
+  .option-desc { font-size: 0.75rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
+
+  /* ===== PREVIEW COMPONENTS ===== */
+
+  /* Q1: Atmosphere */
+  .preview-modern { background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 12px; padding: 16px; }
+  .preview-modern .pm-header { display:flex; align-items:center; gap:8px; margin-bottom: 12px; }
+  .preview-modern .pm-logo { width: 28px; height: 28px; background: linear-gradient(135deg,#6366f1,#8b5cf6); border-radius: 8px; }
+  .preview-modern .pm-nav { display:flex; gap:16px; }
+  .preview-modern .pm-nav span { font-size:0.72rem; color:rgba(255,255,255,0.5); cursor:pointer; }
+  .preview-modern .pm-hero { background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.1)); border-radius:10px; padding: 20px; text-align:center; }
+  .preview-modern .pm-h { font-size:1rem; font-weight:700; color:#fff; margin-bottom:6px; }
+  .preview-modern .pm-sub { font-size:0.7rem; color:rgba(255,255,255,0.5); }
+
+  .preview-warm { background: linear-gradient(135deg, #fef9f0, #fff8ed); border-radius: 12px; padding: 16px; }
+  .preview-warm .pw-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .preview-warm .pw-logo { width:28px; height:28px; background: linear-gradient(135deg,#f97316,#fb923c); border-radius:50%; }
+  .preview-warm .pw-nav { display:flex; gap:14px; }
+  .preview-warm .pw-nav span { font-size:0.72rem; color:#92400e; cursor:pointer; }
+  .preview-warm .pw-hero { background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius:10px; padding:20px; text-align:center; }
+  .preview-warm .pw-h { font-size:1rem; font-weight:700; color:#78350f; margin-bottom:6px; }
+  .preview-warm .pw-sub { font-size:0.7rem; color:#92400e; }
+
+  /* Q2: Color Tone */
+  .preview-cool { background: #0f172a; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .preview-cool .swatch-row { display:flex; gap:8px; }
+  .preview-cool .sw { height:32px; border-radius:6px; flex:1; }
+  .preview-cool .cool-badge { background: linear-gradient(135deg,#3b82f6,#06b6d4); border-radius:8px; padding:10px; font-size:0.7rem; color:#fff; text-align:center; font-weight:600; }
+  .preview-cool .cool-text { font-size:0.7rem; color:rgba(255,255,255,0.5); text-align:center; }
+
+  .preview-warm2 { background: #fffbf5; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .preview-warm2 .sw2 { height:32px; border-radius:6px; flex:1; }
+  .preview-warm2 .warm-badge { background: linear-gradient(135deg,#f97316,#fbbf24); border-radius:8px; padding:10px; font-size:0.7rem; color:#fff; text-align:center; font-weight:600; }
+  .preview-warm2 .warm-text { font-size:0.7rem; color:#92400e; text-align:center; }
+
+  /* Q3: Border Radius */
+  .preview-rounded { background:rgba(255,255,255,0.05); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .demo-card-round { background: linear-gradient(135deg,#6366f1,#8b5cf6); padding:18px 24px; border-radius:24px; font-size:0.75rem; color:#fff; font-weight:600; }
+  .demo-btn-round { background: #6366f1; color:#fff; padding:8px 20px; border-radius:99px; font-size:0.7rem; font-weight:600; border:none; }
+
+  .preview-sharp { background:rgba(255,255,255,0.05); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .demo-card-sharp { background: linear-gradient(135deg,#0891b2,#0e7490); padding:18px 24px; border-radius:6px; font-size:0.75rem; color:#fff; font-weight:600; }
+  .demo-btn-sharp { background: #0891b2; color:#fff; padding:8px 20px; border-radius:4px; font-size:0.7rem; font-weight:600; border:none; }
+
+  /* Q4: Spacing */
+  .preview-spacious { background:rgba(255,255,255,0.05); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:16px; }
+  .sp-block { background: rgba(255,255,255,0.08); border-radius:10px; padding:16px; }
+  .sp-line { height:8px; background: rgba(255,255,255,0.15); border-radius:4px; margin-bottom:8px; }
+  .sp-line.short { width:60%; }
+
+  .preview-compact { background:rgba(255,255,255,0.05); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .cp-block { background: rgba(255,255,255,0.08); border-radius:6px; padding:8px; }
+  .cp-line { height:6px; background: rgba(255,255,255,0.15); border-radius:3px; margin-bottom:5px; }
+  .cp-line.short { width:55%; }
+
+  /* Q5: Font */
+  .preview-sans { background:rgba(255,255,255,0.05); border-radius:12px; padding:20px; }
+  .fs-title { font-size:1.1rem; font-weight:700; color:#fff; margin-bottom:6px; font-family: 'Hiragino Kaku Gothic ProN', sans-serif; }
+  .fs-body { font-size:0.72rem; color:rgba(255,255,255,0.55); line-height:1.7; font-family: 'Hiragino Kaku Gothic ProN', sans-serif; }
+
+  .preview-serif { background:rgba(255,255,255,0.05); border-radius:12px; padding:20px; }
+  .fd-title { font-size:1.1rem; font-weight:700; color:#e8d5b7; margin-bottom:6px; font-family: 'Hiragino Mincho ProN', serif; }
+  .fd-body { font-size:0.72rem; color:rgba(232,213,183,0.6); line-height:1.7; font-family: 'Hiragino Mincho ProN', serif; }
+
+  /* Q6: Card Style - Liquid Glass vs Flat */
+  .preview-glass { background: linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.15)); border-radius:16px; padding:20px; position:relative; overflow:hidden; }
+  .preview-glass::before { content:''; position:absolute; inset:0; background: rgba(255,255,255,0.05); backdrop-filter:blur(10px); }
+  .glass-card { position:relative; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius:16px; padding:16px; backdrop-filter:blur(8px); box-shadow: 0 4px 24px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.3); }
+  .glass-title { font-size:0.85rem; font-weight:700; color:#fff; margin-bottom:4px; }
+  .glass-sub { font-size:0.68rem; color:rgba(255,255,255,0.6); }
+  .glass-dot-row { display:flex; gap:6px; margin-top:10px; }
+  .glass-dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.4); }
+  .glass-dot.active { background:#a78bfa; }
+
+  .preview-flat { background: #f8fafc; border-radius:16px; padding:20px; }
+  .flat-card { background: #fff; border: 1px solid #e2e8f0; border-radius:10px; padding:16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .flat-title { font-size:0.85rem; font-weight:700; color:#1e293b; margin-bottom:4px; }
+  .flat-sub { font-size:0.68rem; color:#64748b; }
+  .flat-dot-row { display:flex; gap:6px; margin-top:10px; }
+  .flat-dot { width:8px; height:8px; border-radius:50%; background:#e2e8f0; }
+  .flat-dot.active { background:#6366f1; }
+
+  /* Q7: Button Style */
+  .preview-filled { background:rgba(255,255,255,0.05); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .btn-filled-pri { background: linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; padding:10px 28px; border-radius:12px; border:none; font-size:0.8rem; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(99,102,241,0.4); }
+  .btn-filled-sec { background: #1e293b; color:#94a3b8; padding:10px 28px; border-radius:12px; border:none; font-size:0.8rem; font-weight:600; cursor:pointer; }
+
+  .preview-outline { background:rgba(255,255,255,0.05); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .btn-outline-pri { background: transparent; color:#a78bfa; padding:10px 28px; border-radius:12px; border:2px solid #a78bfa; font-size:0.8rem; font-weight:700; cursor:pointer; }
+  .btn-outline-sec { background: transparent; color:rgba(255,255,255,0.4); padding:10px 28px; border-radius:12px; border:2px solid rgba(255,255,255,0.2); font-size:0.8rem; font-weight:600; cursor:pointer; }
+
+  /* ===== NAV BUTTONS ===== */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 32px;
+    gap: 12px;
+  }
+  .btn-nav {
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.6);
+  }
+  .btn-back:hover { background: rgba(255,255,255,0.14); }
+  .btn-next {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.45); }
+  .btn-next:disabled {
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.3);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ===== RESULT PAGE ===== */
+  .result-card {
+    display: none;
+    max-width: 860px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 40px 36px;
+    backdrop-filter: blur(16px);
+    animation: fadeIn 0.4s ease;
+  }
+  .result-card.active { display: block; }
+
+  .result-header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .result-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    color: #fff;
+    padding: 6px 18px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+  }
+  .result-title {
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .result-sub {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .design-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+  .summary-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .summary-axis {
+    font-size: 0.7rem;
+    color: #a78bfa;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .summary-choice {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .summary-value {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+  }
+
+  .md-output {
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .md-output pre {
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: #a5f3fc;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .md-output pre::-webkit-scrollbar { width: 6px; }
+  .md-output pre::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 3px; }
+  .md-output pre::-webkit-scrollbar-thumb { background: rgba(167,139,250,0.4); border-radius: 3px; }
+
+  .action-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .btn-copy, .btn-download, .btn-restart {
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+  }
+  .btn-copy:hover { transform: translateY(-2px); }
+  .btn-download {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(5,150,105,0.35);
+  }
+  .btn-download:hover { transform: translateY(-2px); }
+  .btn-restart {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.6);
+  }
+  .btn-restart:hover { background: rgba(255,255,255,0.14); }
+
+  .copy-toast {
+    display: inline-block;
+    background: #10b981;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.3s;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+  .copy-toast.show { opacity: 1; }
+
+  /* Save memo */
+  .save-memo {
+    margin-top: 28px;
+    padding: 20px;
+    background: rgba(167,139,250,0.1);
+    border: 1px solid rgba(167,139,250,0.25);
+    border-radius: 16px;
+  }
+  .save-memo h3 { font-size: 0.9rem; color: #a78bfa; margin-bottom: 8px; }
+  .save-memo p { font-size: 0.8rem; color: rgba(255,255,255,0.55); line-height: 1.7; }
+  .save-memo code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: #a5f3fc; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>ワイズグループ デザイン選択ツール</h1>
+  <p>7つの質問に答えるだけで、グループ共通のデザインガイドラインが自動生成されます</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap" id="progressWrap">
+  <div class="progress-label">
+    <span id="progressText">質問 1 / 7</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- ===================== QUESTIONS ===================== -->
+<div class="questions-wrap">
+
+  <!-- Q1: 雰囲気 -->
+  <div class="question-card active" id="q1">
+    <div class="q-number">Question 01 / 07</div>
+    <div class="q-title">雰囲気はどちらが好みですか？</div>
+    <div class="q-sub">ブランド全体の第一印象を決める大切な選択です</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(1,'A')" id="q1A">
+        <div class="preview-box">
+          <div class="preview-modern">
+            <div class="pm-header">
+              <div class="pm-logo"></div>
+              <div class="pm-nav"><span>SERVICE</span><span>ABOUT</span><span>CONTACT</span></div>
+            </div>
+            <div class="pm-hero">
+              <div class="pm-h">革新的な医療体験</div>
+              <div class="pm-sub">テクノロジーで薬局の未来を変える</div>
+            </div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">モダン・プロフェッショナル</div>
+            <div class="option-desc">洗練・先進・信頼感</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(1,'B')" id="q1B">
+        <div class="preview-box">
+          <div class="preview-warm">
+            <div class="pw-header">
+              <div class="pw-logo"></div>
+              <div class="pw-nav"><span>サービス</span><span>会社紹介</span><span>お問合せ</span></div>
+            </div>
+            <div class="pw-hero">
+              <div class="pw-h">あなたの健康に寄り添う</div>
+              <div class="pw-sub">地域に根ざした温かい薬局</div>
+            </div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">温かみ・親しみやすさ</div>
+            <div class="option-desc">柔らか・ナチュラル・安心感</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <div></div>
+      <button class="btn-nav btn-next" id="q1next" disabled onclick="nextQ(1)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q2: カラートーン -->
+  <div class="question-card" id="q2">
+    <div class="q-number">Question 02 / 07</div>
+    <div class="q-title">カラートーンはどちらですか？</div>
+    <div class="q-sub">サイト全体の色の印象を決めます</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(2,'A')" id="q2A">
+        <div class="preview-box">
+          <div class="preview-cool">
+            <div class="swatch-row">
+              <div class="sw" style="background:#3b82f6"></div>
+              <div class="sw" style="background:#6366f1"></div>
+              <div class="sw" style="background:#06b6d4"></div>
+              <div class="sw" style="background:#0ea5e9"></div>
+            </div>
+            <div class="cool-badge">つなぐ薬局へようこそ</div>
+            <div class="cool-text">クリーン・知的・信頼</div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">クール系（ブルー・パープル）</div>
+            <div class="option-desc">青・紫・シアン系を基調に</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(2,'B')" id="q2B">
+        <div class="preview-box">
+          <div class="preview-warm2">
+            <div class="swatch-row">
+              <div class="sw2" style="background:#f97316"></div>
+              <div class="sw2" style="background:#fbbf24"></div>
+              <div class="sw2" style="background:#84cc16"></div>
+              <div class="sw2" style="background:#22c55e"></div>
+            </div>
+            <div class="warm-badge">つなぐ薬局へようこそ</div>
+            <div class="warm-text" style="color:#92400e">温かみ・親しみ・活力</div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">ウォーム系（オレンジ・グリーン）</div>
+            <div class="option-desc">暖色・自然色を基調に</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(2)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q2next" disabled onclick="nextQ(2)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q3: 角丸 -->
+  <div class="question-card" id="q3">
+    <div class="q-number">Question 03 / 07</div>
+    <div class="q-title">コンポーネントの角はどちらが好みですか？</div>
+    <div class="q-sub">ボタン・カード・入力フォームの角丸の大きさです</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(3,'A')" id="q3A">
+        <div class="preview-box">
+          <div class="preview-rounded">
+            <div class="demo-card-round">ワイズグループのサービス</div>
+            <button class="demo-btn-round">詳しく見る</button>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">大きい角丸（丸みが強い）</div>
+            <div class="option-desc">friendly・modern・柔らか</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(3,'B')" id="q3B">
+        <div class="preview-box">
+          <div class="preview-sharp">
+            <div class="demo-card-sharp">ワイズグループのサービス</div>
+            <button class="demo-btn-sharp">詳しく見る</button>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">小さい角丸（シャープ）</div>
+            <div class="option-desc">sharp・professional・精緻</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(3)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q3next" disabled onclick="nextQ(3)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q4: 余白 -->
+  <div class="question-card" id="q4">
+    <div class="q-number">Question 04 / 07</div>
+    <div class="q-title">余白の使い方はどちらが好みですか？</div>
+    <div class="q-sub">ページ全体のゆとり感・情報密度に関わります</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(4,'A')" id="q4A">
+        <div class="preview-box">
+          <div class="preview-spacious">
+            <div class="sp-block">
+              <div class="sp-line"></div>
+              <div class="sp-line short"></div>
+            </div>
+            <div class="sp-block">
+              <div class="sp-line"></div>
+              <div class="sp-line short"></div>
+            </div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">広め（ゆったり・高級感）</div>
+            <div class="option-desc">情報に余裕・スタイリッシュ</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(4,'B')" id="q4B">
+        <div class="preview-box">
+          <div class="preview-compact">
+            <div class="cp-block"><div class="cp-line"></div><div class="cp-line short"></div></div>
+            <div class="cp-block"><div class="cp-line"></div><div class="cp-line short"></div></div>
+            <div class="cp-block"><div class="cp-line"></div><div class="cp-line short"></div></div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">コンパクト（情報密度高め）</div>
+            <div class="option-desc">多くの情報を一覧表示</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(4)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q4next" disabled onclick="nextQ(4)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q5: フォント -->
+  <div class="question-card" id="q5">
+    <div class="q-number">Question 05 / 07</div>
+    <div class="q-title">フォントの印象はどちらが好みですか？</div>
+    <div class="q-sub">テキストの雰囲気がブランドの印象を大きく左右します</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(5,'A')" id="q5A">
+        <div class="preview-box">
+          <div class="preview-sans">
+            <div class="fs-title">ワイズグループの想い</div>
+            <div class="fs-body">地域に根ざした薬局として、患者さん一人ひとりに丁寧な医療サービスをご提供します。</div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">シンプル（ゴシック系）</div>
+            <div class="option-desc">読みやすく・クリーンな印象</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(5,'B')" id="q5B">
+        <div class="preview-box">
+          <div class="preview-serif">
+            <div class="fd-title">ワイズグループの想い</div>
+            <div class="fd-body">地域に根ざした薬局として、患者さん一人ひとりに丁寧な医療サービスをご提供します。</div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">デコラティブ（明朝系）</div>
+            <div class="option-desc">格調・伝統・信頼感</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(5)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q5next" disabled onclick="nextQ(5)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q6: カードスタイル -->
+  <div class="question-card" id="q6">
+    <div class="q-number">Question 06 / 07</div>
+    <div class="q-title">カードのスタイルはどちらが好みですか？</div>
+    <div class="q-sub">サービス紹介・お知らせ等のカード型UIのデザインです</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(6,'A')" id="q6A">
+        <div class="preview-box">
+          <div class="preview-glass">
+            <div class="glass-card">
+              <div class="glass-title">調剤サービス</div>
+              <div class="glass-sub">処方箋受付・在宅対応</div>
+              <div class="glass-dot-row">
+                <div class="glass-dot active"></div>
+                <div class="glass-dot"></div>
+                <div class="glass-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">Liquid Glass風（透明感）</div>
+            <div class="option-desc">frosted glass・奥行き・未来感</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(6,'B')" id="q6B">
+        <div class="preview-box">
+          <div class="preview-flat">
+            <div class="flat-card">
+              <div class="flat-title" style="color:#1e293b">調剤サービス</div>
+              <div class="flat-sub">処方箋受付・在宅対応</div>
+              <div class="flat-dot-row">
+                <div class="flat-dot active"></div>
+                <div class="flat-dot"></div>
+                <div class="flat-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">フラット（シンプル＆クリーン）</div>
+            <div class="option-desc">ミニマル・視認性高い</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(6)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q6next" disabled onclick="nextQ(6)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Q7: ボタン -->
+  <div class="question-card" id="q7">
+    <div class="q-number">Question 07 / 07</div>
+    <div class="q-title">ボタンのスタイルはどちらが好みですか？</div>
+    <div class="q-sub">CTAボタン・操作ボタンのデザインです</div>
+    <div class="ab-grid">
+      <div class="ab-option" onclick="select(7,'A')" id="q7A">
+        <div class="preview-box">
+          <div class="preview-filled">
+            <button class="btn-filled-pri">お問い合わせはこちら</button>
+            <button class="btn-filled-sec">サービス一覧</button>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">A</div>
+          <div>
+            <div class="option-text">塗りつぶし（ソリッド）</div>
+            <div class="option-desc">明快・アクション誘導が強い</div>
+          </div>
+        </div>
+      </div>
+      <div class="ab-option" onclick="select(7,'B')" id="q7B">
+        <div class="preview-box">
+          <div class="preview-outline">
+            <button class="btn-outline-pri">お問い合わせはこちら</button>
+            <button class="btn-outline-sec">サービス一覧</button>
+          </div>
+        </div>
+        <div class="option-label">
+          <div class="option-badge">B</div>
+          <div>
+            <div class="option-text">アウトライン（枠線のみ）</div>
+            <div class="option-desc">上品・洗練・ミニマル</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav btn-back" onclick="backQ(7)">← 戻る</button>
+      <button class="btn-nav btn-next" id="q7next" disabled onclick="showResult()">結果を見る ✨</button>
+    </div>
+  </div>
+
+</div><!-- /questions-wrap -->
+
+<!-- ===================== RESULT ===================== -->
+<div class="result-card" id="resultCard">
+  <div class="result-header">
+    <div class="result-badge">DESIGN SYSTEM GENERATED</div>
+    <div class="result-title">ワイズグループ デザインガイドライン</div>
+    <div class="result-sub">選択内容をもとにDESIGN.mdが自動生成されました</div>
+  </div>
+
+  <div class="design-summary" id="designSummary"></div>
+
+  <div class="md-output">
+    <pre id="mdContent"></pre>
+  </div>
+
+  <div class="action-row">
+    <button class="btn-copy" onclick="copyMd()">クリップボードにコピー</button>
+    <button class="btn-download" onclick="downloadMd()">DESIGN.md をダウンロード</button>
+    <button class="btn-restart" onclick="restart()">やり直す</button>
+    <span class="copy-toast" id="copyToast">コピーしました！</span>
+  </div>
+
+  <div class="save-memo">
+    <h3>Claude Codeメモリへの登録方法</h3>
+    <p>
+      ダウンロードしたDESIGN.mdを以下のパスに保存してください：<br>
+      <code>.claude/memory/design_system.md</code><br><br>
+      または、Claude Codeのターミナルで以下を実行：<br>
+      <code>claude "ダウンロードしたDESIGN.mdの内容を .claude/memory/design_system.md に保存してください"</code>
+    </p>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const answers = {};
+
+const AXIS = [
+  { key:'atmosphere', label:'雰囲気', a:'モダン・プロフェッショナル', b:'温かみ・親しみやすさ' },
+  { key:'color',      label:'カラートーン', a:'クール系（ブルー・パープル）', b:'ウォーム系（オレンジ・グリーン）' },
+  { key:'radius',     label:'角丸',   a:'大きい角丸', b:'小さい角丸（シャープ）' },
+  { key:'spacing',    label:'余白',   a:'広め（ゆったり）', b:'コンパクト' },
+  { key:'font',       label:'フォント', a:'シンプル（ゴシック）', b:'デコラティブ（明朝）' },
+  { key:'card',       label:'カード',  a:'Liquid Glass風', b:'フラット' },
+  { key:'button',     label:'ボタン',  a:'塗りつぶし', b:'アウトライン' }
+];
+
+function select(q, choice) {
+  answers[q] = choice;
+  const a = document.getElementById('q'+q+'A');
+  const b = document.getElementById('q'+q+'B');
+  a.classList.toggle('selected', choice==='A');
+  b.classList.toggle('selected', choice==='B');
+  document.getElementById('q'+q+'next').disabled = false;
+}
+
+function nextQ(current) {
+  document.getElementById('q'+current).classList.remove('active');
+  document.getElementById('q'+(current+1)).classList.add('active');
+  updateProgress(current+1);
+}
+
+function backQ(current) {
+  document.getElementById('q'+current).classList.remove('active');
+  document.getElementById('q'+(current-1)).classList.add('active');
+  updateProgress(current-1);
+}
+
+function updateProgress(q) {
+  const pct = Math.round(((q-1)/7)*100);
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressText').textContent = '質問 '+q+' / 7';
+  document.getElementById('progressPct').textContent = pct+'%';
+}
+
+// ===== RESULT =====
+function showResult() {
+  // Hide questions
+  document.querySelector('.questions-wrap').style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'none';
+
+  const md = generateMd();
+  document.getElementById('mdContent').textContent = md;
+  renderSummary();
+  document.getElementById('resultCard').classList.add('active');
+}
+
+function renderSummary() {
+  const summary = document.getElementById('designSummary');
+  summary.innerHTML = '';
+  AXIS.forEach((ax, i) => {
+    const choice = answers[i+1];
+    const val = choice === 'A' ? ax.a : ax.b;
+    summary.innerHTML += `
+      <div class="summary-item">
+        <div class="summary-axis">${ax.label}</div>
+        <div class="summary-choice">${choice === 'A' ? 'A' : 'B'}: ${val}</div>
+      </div>`;
+  });
+}
+
+function generateMd() {
+  const a = answers;
+  const atm  = a[1]==='A' ? 'モダン・プロフェッショナル' : '温かみ・親しみやすさ';
+  const col  = a[2]==='A' ? 'クール系（ブルー・パープル）' : 'ウォーム系（オレンジ・グリーン）';
+  const rad  = a[3]==='A' ? '大きい角丸（16px〜24px）' : '小さい角丸（4px〜8px）';
+  const sp   = a[4]==='A' ? '広め（section: 80px, card: 32px）' : 'コンパクト（section: 40px, card: 16px）';
+  const fn   = a[5]==='A' ? 'ゴシック系（Hiragino Kaku Gothic ProN / Noto Sans JP）' : '明朝系（Hiragino Mincho ProN / Noto Serif JP）';
+  const card = a[6]==='A' ? 'Liquid Glass（frosted-glass, backdrop-filter: blur）' : 'フラット（白背景, border: 1px solid #e2e8f0）';
+  const btn  = a[7]==='A' ? '塗りつぶし（solid fill + box-shadow）' : 'アウトライン（border 2px, transparent bg）';
+
+  // Generate colors based on tone
+  let primary, secondary, accent, bg, surface, text, textSub;
+  if(a[2]==='A') {
+    primary='#6366f1'; secondary='#8b5cf6'; accent='#06b6d4';
+    bg='#0f172a'; surface='rgba(255,255,255,0.06)'; text='#f1f5f9'; textSub='#94a3b8';
+  } else {
+    primary='#f97316'; secondary='#fbbf24'; accent='#22c55e';
+    bg='#fffbf5'; surface='#ffffff'; text='#1c1917'; textSub='#78716c';
+  }
+
+  // Radius values
+  const btnRadius = a[3]==='A' ? '12px' : '4px';
+  const cardRadius = a[3]==='A' ? '20px' : '8px';
+
+  // Spacing values
+  const secPad  = a[4]==='A' ? '80px' : '40px';
+  const cardPad = a[4]==='A' ? '32px' : '16px';
+
+  // Button style
+  let btnStyle;
+  if(a[7]==='A') {
+    btnStyle = `background: ${primary}; color: #fff; border: none; box-shadow: 0 4px 14px ${primary}66;`;
+  } else {
+    btnStyle = `background: transparent; color: ${primary}; border: 2px solid ${primary};`;
+  }
+
+  const date = new Date().toISOString().split('T')[0];
+
+  return `# WISE Group Design System
+> 自動生成日: ${date}
+> 生成ツール: ワイズグループ デザイン選択ツール
+
+---
+
+## 1. デザイン方針
+
+| 軸 | 選択 |
+|---|---|
+| 雰囲気 | ${atm} |
+| カラートーン | ${col} |
+| 角丸 | ${rad} |
+| 余白 | ${sp} |
+| フォント | ${fn} |
+| カードスタイル | ${card} |
+| ボタンスタイル | ${btn} |
+
+---
+
+## 2. カラーパレット
+
+\`\`\`css
+:root {
+  --color-primary:    ${primary};
+  --color-secondary:  ${secondary};
+  --color-accent:     ${accent};
+  --color-bg:         ${bg};
+  --color-surface:    ${surface};
+  --color-text:       ${text};
+  --color-text-sub:   ${textSub};
+  --color-border:     ${a[2]==='A' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+}
+\`\`\`
+
+---
+
+## 3. タイポグラフィ
+
+\`\`\`css
+/* フォント */
+font-family: ${a[5]==='A'
+  ? "'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP', sans-serif"
+  : "'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif"};
+
+/* スケール */
+--text-xs:   0.75rem;   /* 12px */
+--text-sm:   0.875rem;  /* 14px */
+--text-base: 1rem;      /* 16px */
+--text-lg:   1.125rem;  /* 18px */
+--text-xl:   1.25rem;   /* 20px */
+--text-2xl:  1.5rem;    /* 24px */
+--text-3xl:  1.875rem;  /* 30px */
+--text-4xl:  2.25rem;   /* 36px */
+
+/* 行間 */
+--leading-tight:  1.3;
+--leading-normal: 1.7;
+--leading-relaxed: 2.0;
+\`\`\`
+
+---
+
+## 4. スペーシング
+
+\`\`\`css
+:root {
+  --space-section: ${secPad};   /* セクション間余白 */
+  --space-card:    ${cardPad};  /* カード内パディング */
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-12: 48px;
+}
+\`\`\`
+
+---
+
+## 5. 角丸
+
+\`\`\`css
+:root {
+  --radius-sm:   ${a[3]==='A' ? '8px' : '2px'};
+  --radius-md:   ${a[3]==='A' ? '12px' : '4px'};
+  --radius-lg:   ${a[3]==='A' ? '20px' : '8px'};
+  --radius-xl:   ${a[3]==='A' ? '24px' : '12px'};
+  --radius-full: 9999px;
+}
+\`\`\`
+
+---
+
+## 6. コンポーネント
+
+### カード
+\`\`\`css
+.card {
+  ${a[6]==='A'
+    ? `background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: ${cardRadius};
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.2);`
+    : `background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: ${cardRadius};
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);`}
+  padding: ${cardPad};
+}
+\`\`\`
+
+### ボタン（プライマリ）
+\`\`\`css
+.btn-primary {
+  ${btnStyle}
+  padding: 12px 28px;
+  border-radius: ${btnRadius};
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  ${a[7]==='A' ? `box-shadow: 0 6px 20px ${primary}55;` : `background: ${primary}; color: #fff;`}
+}
+\`\`\`
+
+---
+
+## 7. 実装ルール
+
+1. **カラーは必ず CSS変数（--color-*）を使うこと**（ハードコード禁止）
+2. **フォントサイズは --text-* 変数を使うこと**
+3. **余白は --space-* または --space-section / --space-card を使うこと**
+4. **アニメーションは 200〜350ms、easing は ease または ease-out**
+5. **画像は必ず alt属性を設定し、webpを優先使用**
+6. **モバイルファースト（min-width breakpoints）で実装**
+7. **Liquid Glassカード使用時は backdrop-filter のフォールバックを用意**
+
+---
+
+## 8. ブレークポイント
+
+\`\`\`css
+/* Mobile first */
+@media (min-width: 480px)  { /* sm */ }
+@media (min-width: 768px)  { /* md */ }
+@media (min-width: 1024px) { /* lg */ }
+@media (min-width: 1280px) { /* xl */ }
+\`\`\`
+
+---
+
+## 9. アクセシビリティ
+
+- テキスト色は背景との contrast ratio 4.5:1 以上を維持
+- フォーカス時は outline: 2px solid var(--color-primary) を表示
+- フォームラベルは必ず \`<label>\` タグで関連付け
+
+---
+
+## 10. 使用ライブラリ・CDN
+
+| 用途 | 推奨 |
+|---|---|
+| アイコン | Heroicons / Lucide Icons |
+| アニメーション | CSS transition / @keyframes（外部ライブラリ不要） |
+| フォント | Google Fonts (Noto Sans JP / Noto Serif JP) |
+| グリッド | CSS Grid + Flexbox（Tailwindは任意） |
+
+---
+
+*このファイルはワイズグループ全社共通のデザイン仕様です。*
+*HTMLツール・LP・社内ツール作成時は本ファイルを参照してください。*
+`;
+}
+
+function copyMd() {
+  const text = document.getElementById('mdContent').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('copyToast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+
+function downloadMd() {
+  const text = document.getElementById('mdContent').textContent;
+  const blob = new Blob([text], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'DESIGN.md';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function restart() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.querySelector('.questions-wrap').style.display = '';
+  document.getElementById('progressWrap').style.display = '';
+  document.getElementById('resultCard').classList.remove('active');
+  document.querySelectorAll('.question-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('q1').classList.add('active');
+  // Reset selections
+  for(let i=1;i<=7;i++){
+    ['A','B'].forEach(c => document.getElementById('q'+i+c).classList.remove('selected'));
+    document.getElementById('q'+i+'next').disabled = true;
+  }
+  updateProgress(1);
+}
+</script>
+</body>
+</html>
